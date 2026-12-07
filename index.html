@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eeeae2">
+  <title>本机工作台总入口</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="工作台总入口首页">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M7 31V9h26v22M7 17h26M14 9v22M26 9v22M7 25h26"/><path class="brand-dot" d="M20 14v12"/></svg></span>
+        <span class="brand-copy"><strong>工作台</strong><small>本机总入口</small></span>
+      </a>
+      <div class="top-meta"><span class="local-indicator"><i></i>本机空间</span><span class="top-divider"></span><span id="last-checked">正在检查服务…</span><button id="refresh" class="icon-button" type="button" aria-label="刷新运行状态" title="刷新运行状态"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2l2.5 2M4 15l2.5 2a7 7 0 0 0 12-2"/></svg></button></div>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span>PERSONAL WORKSPACE</span><span class="eyebrow-line"></span><span>本机工作空间</span></div>
+          <p class="hero-kicker">工作台索引 <span>／</span> 一处管理</p>
+          <h1 id="hero-title">一处打开，<br><em>继续工作。</em></h1>
+          <p class="hero-description">把常用的本机工具和项目链接集中到一个页面。各工作台仍使用自己的服务与数据目录，可以检查状态、单独启动或打开项目。</p>
+          <div class="hero-actions">
+            <button id="start-all" class="button button-dark" type="button"><span>启动全部工作台</span><svg viewBox="0 0 20 20"><path d="M4 10h11M10 5l5 5-5 5"/></svg></button>
+            <a class="button button-quiet" href="#workbench-index">浏览工作台 <span>↓</span></a>
+          </div>
+          <div class="hero-footnote"><span class="tiny-grid" aria-hidden="true">▦</span>独立运行 · 数据保留在各自工作台</div>
+        </div>
+        <div class="architecture" aria-label="建筑空间线稿装饰">
+          <div class="arch-caption"><span>STUDY / CREATE / OPERATE</span><span>空间索引 · 按配置展示</span></div>
+          <svg class="architecture-drawing" viewBox="0 0 760 500" role="img" aria-label="现代建筑空间与光影的原创线稿">
+            <defs>
+              <linearGradient id="wall" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#d9d2c6"/><stop offset=".55" stop-color="#eee9df"/><stop offset="1" stop-color="#c8beb0"/></linearGradient>
+              <linearGradient id="light" x1="0" x2="1"><stop stop-color="#faf6ec" stop-opacity=".1"/><stop offset=".55" stop-color="#fffdf7" stop-opacity=".9"/><stop offset="1" stop-color="#b0a18f" stop-opacity=".15"/></linearGradient>
+              <filter id="soft"><feGaussianBlur stdDeviation="15"/></filter>
+            </defs>
+            <path d="M60 425 60 93 445 42 445 369Z" fill="url(#wall)"/><path d="M445 42 695 113 695 427 445 369Z" fill="#d2c8b9"/>
+            <path d="M96 116 402 76 402 204 96 247Z" fill="#3c4239"/><path d="M116 130 382 95 382 187 116 224Z" fill="#a8b09f"/>
+            <path d="M425 66 425 365M467 82 467 373M661 117 661 416" fill="none" stroke="#f8f4ec" stroke-opacity=".55" stroke-width="2"/>
+            <path d="M470 92 648 141 648 276 470 232Z" fill="#d8d0c1" stroke="#f6f1e8" stroke-width="2"/><path d="M489 111 629 149 629 248 489 213Z" fill="#28312b"/><path d="M502 126 613 157 613 229 502 201Z" fill="#73806c"/>
+            <path d="M66 427 695 427 753 461 87 461Z" fill="#827768"/><path d="M60 425 445 369 695 427" fill="none" stroke="#5d554a" stroke-width="2"/>
+            <path d="M101 292 441 242 441 344 101 397Z" fill="#a3927b"/><path d="M101 292 441 242 503 260 155 319Z" fill="#cfc0a8"/><path d="M155 319v95m286-172v93" fill="none" stroke="#51483f" stroke-width="3"/>
+            <path d="M222 307 355 289 355 350 222 371Z" fill="#e5ded1"/><path d="M238 301 345 287 345 304 238 319Z" fill="#5d4936"/>
+            <ellipse cx="277" cy="351" rx="165" ry="25" fill="#473e32" opacity=".18" filter="url(#soft)"/><path d="M85 101 410 57 410 74 85 119Z" fill="url(#light)" opacity=".75"/>
+            <path d="M445 42 695 113M60 93 445 42M60 93v332" fill="none" stroke="#f9f5ec" stroke-width="2" stroke-opacity=".75"/><path d="M28 455h700M35 473h651" fill="none" stroke="#665d50" stroke-width="1" stroke-opacity=".4"/>
+            <g fill="#745e48"><circle cx="60" cy="93" r="3"/><circle cx="445" cy="42" r="3"/><circle cx="695" cy="113" r="3"/></g>
+          </svg>
+          <div class="arch-label arch-label-one"><b>A—01</b><span>课堂与学习</span></div><div class="arch-label arch-label-two"><b>B—04</b><span>内容与经营</span></div>
+          <div class="arch-scale"><span>0</span><i></i><span>7</span><small>INDEX ITEMS</small></div>
+        </div>
+      </section>
+
+      <section class="status-strip" aria-live="polite">
+        <div class="strip-intro"><span class="section-index">A</span><div><strong>本机服务状态</strong><small>只检查本地工作台，不连接外部服务</small></div></div>
+        <div class="strip-count"><span id="online-count">—</span><small>个运行中</small></div><div class="strip-count strip-count-muted"><span id="offline-count">—</span><small>个待启动</small></div>
+        <div class="strip-progress"><span id="progress-fill"></span></div><button id="check-all" class="text-button" type="button">重新检查 <span>↻</span></button>
+      </section>
+
+      <section class="index-section" id="workbench-index">
+        <div class="index-heading">
+          <div><div class="eyebrow eyebrow-dark"><span>THE WORKSPACE INDEX</span><span class="eyebrow-line"></span><span>总目录</span></div><h2>选择一个工作台或项目<span>。</span></h2><p>本机工作台可检查和启动；外部项目链接会在新标签页打开。</p></div>
+          <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" placeholder="搜索名称或用途" aria-label="搜索工作台或项目"><kbd>⌘ K</kbd></label>
+        </div>
+        <div class="filter-row" id="filters" role="group" aria-label="按类别筛选">
+          <button class="filter active" type="button" data-filter="全部">全部</button><button class="filter" type="button" data-filter="教学与学习">教学与学习</button><button class="filter" type="button" data-filter="内容与创作">内容与创作</button><button class="filter" type="button" data-filter="经营与协作">经营与协作</button><button class="filter" type="button" data-filter="投资研究">投资研究</button><button class="filter" type="button" data-filter="项目链接">项目链接</button>
+        </div>
+        <div id="workbench-groups" class="workbench-groups" aria-live="polite"></div><div id="empty-state" class="empty-state" hidden>没有找到匹配的工作台或项目。换个关键词试试。</div>
+      </section>
+      <section class="bottom-note"><div class="note-rule"></div><p><strong>本机工作空间</strong><span>入口统一，项目各自运行。</span></p><div class="note-right">LOCAL ONLY <span>·</span> 127.0.0.1</div></section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

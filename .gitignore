@@ -1,0 +1,6 @@
+.DS_Store
+.env
+.env.*
+workbenches.json
+logs/
+node_modules/

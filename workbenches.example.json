@@ -1,0 +1,37 @@
+{
+  "workbenches": [
+    {
+      "id": "sample-local-app",
+      "kind": "workbench",
+      "name": "示例本机工作台",
+      "subtitle": "本机服务",
+      "group": "内容与创作",
+      "number": "01",
+      "url": "http://127.0.0.1:3000/",
+      "healthPath": "/",
+      "description": "将此示例替换为你自己的本机项目。",
+      "mark": "本机",
+      "start": {
+        "type": "command",
+        "command": "node",
+        "args": ["server.js"],
+        "cwd": "/path/to/your/project",
+        "env": {
+          "PORT": "3000"
+        }
+      }
+    },
+    {
+      "id": "sample-project-link",
+      "kind": "external",
+      "name": "示例项目链接",
+      "subtitle": "外部网站",
+      "group": "项目链接",
+      "number": "02",
+      "url": "https://example.com/",
+      "description": "外部链接只会在新标签页打开，不参与本机状态检查。",
+      "mark": "链接",
+      "meta": "example.com"
+    }
+  ]
+}
