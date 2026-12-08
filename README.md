@@ -50,6 +50,10 @@ workbenches.json 不会提交到 Git。它可包含本机路径、服务地址�
 
 配置必须是 `workbenches` 数组。每项至少要有唯一 `id`、`kind`、`name`、允许的 `group` 和 `url`。本机项目使用 `kind: "workbench"`，地址必须是 `localhost`、`127.0.0.1` 或 `::1`，并提供以单个 `/` 开头的 `healthPath`；外部项目使用 `kind: "external"` 和 HTTP(S) 链接，不可设置启动命令。可以从 [`workbenches.example.json`](workbenches.example.json) 开始修改。
 
+## 本地验证
+
+运行 `npm test` 可在临时目录验证首页响应、安全来源检查、离线/在线状态、命令启动、重复启动和外部链接条目。验证使用合成配置与临时本机服务，不读取仓库旁边的 `workbenches.json`，也不会运行你配置的真实启动命令。修改页面样式后，还应在窄屏和桌面浏览器中目视检查布局。
+
 ## 常见问题
 
 - **页面打不开：** 确认 Node.js 20 或更高版本，检查终端是否提示 `EADDRINUSE`。默认端口是 `4190`；可通过 `PORT=4191 npm start` 临时换端口。
@@ -66,7 +70,7 @@ workbenches.json 不会提交到 Git。它可包含本机路径、服务地址�
 ## 维护与反馈
 
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)。
-- 修改和安全检查流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。目前没有自动化测试套件；按指南做语法检查和本机冒烟验证。
+- 修改和安全检查流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。运行 `node --check server.mjs`、`node --check app.js` 和 `npm test` 做语法及隔离冒烟验证。
 - 同类项目与借鉴边界见 [DESIGN_REFERENCES.md](DESIGN_REFERENCES.md)。没有复制它们的代码、图标或素材。
 - 问题请提交到 [GitHub Issues](https://github.com/michalflowers245-alt/local-workbench-hub/issues)，附 Node/macOS 版本、配置中已脱敏的相关字段、复现步骤与日志错误；不要上传完整 `workbenches.json` 或本机路径。
 

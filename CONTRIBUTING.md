@@ -12,9 +12,12 @@
 ```sh
 node --check server.mjs
 node --check app.js
+npm test
 ```
 
-如修改服务路由、状态检查或前端页面，再按 README 将 `workbenches.example.json` 复制为本机 `workbenches.json`，使用临时端口启动，并检查首页和 `/api/status`。不要运行真实用户配置中的启动命令作为测试。
+`npm test` 会在临时目录复制运行文件、创建合成配置和本机 mock 服务，检查首页、安全来源校验、状态探测、启动和外链；不会读取根目录的 `workbenches.json` 或运行真实用户配置中的启动命令。
+
+如修改服务路由、状态检查或前端页面，还应使用合成配置和临时端口启动，并在手机窄屏与桌面浏览器检查首页、搜索/筛选和 `/api/status`。验证页面时不得启动真实工作台或改变用户配置。
 
 ## 安全要求
 
