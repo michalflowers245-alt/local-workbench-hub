@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮光 · Kinetic sculpture</title>
+<style>
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: radial-gradient(ellipse at 42% 32%,#ff8a50 0%,#ff622e 47%,#fa5122 88%); }
+.sculpture { position: relative; width: min(100vw, 98svh, 800px); aspect-ratio: 1/1;
+  background: none; border: 0; cursor: pointer; }
+
+body::before {
+  content:""; pointer-events:none; position:absolute; inset:0; opacity:.105;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='175' height='175'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.95' d='M0 0h175v175H0z'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+.sculpture { padding:0; color:#141515; touch-action:manipulation; }
+.sculpture canvas { position:absolute; inset:2%; width:96%; height:96%; pointer-events:none; }
+.sculpture:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+.sculpture::after {
+  content:""; position:absolute; right:4%; bottom:5%; width:10px; height:13px;
+  background:currentColor; opacity:0;
+  clip-path:polygon(0 0, 31% 0, 31% 100%, 69% 100%, 69% 0, 100% 0, 100% 100%, 0 100%);
+}
+.sculpture.is-paused::after { clip-path:polygon(0 0, 100% 50%, 0 100%); }
+.sculpture:is(:hover,:focus-visible,.is-paused)::after { opacity:1; }
+.sculpture { container-type:size; }
+  .sculpture::before {
+    content:""; position:absolute; inset:calc(50% + min(42cqw,42cqh)) 25% auto; height:min(6cqw,6cqh);
+    background:radial-gradient(ellipse,#63210c45,transparent 69%);
+  }
+</style>
+</head>
+<body>
+<button type="button" class="sculpture" aria-label="暂停浮光动画"><canvas aria-hidden="true"></canvas></button>
+<script>
+// A three-half-twist ribbon with a fluted, closed cross section.
+// Studio lighting and the fine, parallel grooves are evaluated in surface space.
+function silkRenderer(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  function shader(type, source) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program, s);
+    gl.deleteShader(s);
+  }
+  const uniforms = `
+    precision highp float;
+    const float TAU = 6.28318530718;
+    uniform vec2 size;
+    uniform vec2 pointer;
+    uniform float time;
+    uniform float reveal;
+    uniform bool moon;
+  `;
+  shader(gl.VERTEX_SHADER, `#version 300 es
+    ${uniforms}
+    out vec3 position, shading;
+    out vec2 uv;
+    mat2 rot(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
+    vec3 spine(float a) {
+      return vec3(2.50*cos(a), 2.27*sin(a), 1.02*sin(2.*a+.25*sin(time*.32)));
+    }
+    vec3 at(float a, float b, float unfurl) {
+      vec3 p = spine(a);
+      vec3 tangent = normalize(spine(a+.002)-spine(a-.002));
+      vec3 side = normalize(cross(tangent,vec3(0.,0.,1.)));
+      vec3 up = cross(side,tangent);
+      float twist = 1.5*a + 0.31*sin(2.*a+time*.41) + time*.24;
+
+      float width = 1.36+0.10*cos(a*3.-time*.48);
+      vec2 section = rot(twist)*vec2(width*cos(b),.20*sin(b)+.21*sin(a*1.5+time*.24)*cos(2.*b));
+      p += (section.x*side+section.y*up) * mix(unfurl,1.,smoothstep(.90,1.,reveal));
+      p.yz = rot(.52+.21*sin(.26*time)+pointer.y*.34)*p.yz;
+      p.xz = rot(-.48+.32*sin(.31*time)+pointer.x*.48)*p.xz;
+      p.xy = rot(1.24 + sin(time*.19)*.66 + .85*(1.-reveal))*p.xy;
+      return p;
+    }
+    void main() {
+      int i = gl_VertexID / 49;
+      int j = gl_VertexID % 49;
+      uv = vec2(float(i)/384.,float(j)/48.);
+      float a = uv.x*TAU + 2.20;
+      float b = uv.y*TAU;
+      float unfurl = smoothstep(-.005,.19,1.20*reveal-uv.x)*smoothstep(-.005,.12,uv.x);
+      vec3 p = at(a,b,unfurl);
+      position = p;
+      shading = normalize(cross(at(a+.002,b,unfurl)-at(a-.002,b,unfurl), at(a,b+.002,unfurl)-at(a,b-.002,unfurl)));
+      if(moon) {
+        float u = uv.x*TAU*6., v = .5*b;
+        shading = vec3(sin(v)*cos(u),sin(v)*sin(u),cos(v));
+        p = .43*shading + vec3(.23*sin(.47*time),.16*cos(time*.56),.02);
+        position = p;
+      }
+      float w = 1.-p.z*.042;
+      vec2 screen = p.xy * min(size.x/9.1,size.y/9.1) * 2.;
+      gl_Position = vec4(screen/size,-p.z*.12,w);
+    }`);
+  shader(gl.FRAGMENT_SHADER, `#version 300 es
+    ${uniforms}
+    in vec3 position, shading;
+    in vec2 uv;
+    out vec4 color;
+    float strip(float v, float center, float width) {
+      float d = (v-center)/width;
+      return exp(-d*d);
+    }
+    void main() {
+      vec3 normal = normalize(shading);
+      vec3 view = normalize(vec3(0.,0.,24.)-position);
+      if(dot(normal,view)<0.) normal=-normal;
+      vec3 r = reflect(-view,normal);
+      float soft = max(dot(normal,vec3(-.48,.8,.32)),0.);
+      float rim = pow(1.-max(dot(normal,view),0.),3.);
+      float light = .07*soft + .18*pow(soft,6.)
+        + .48*strip(r.y-.32*r.x,.57,.22) + .38*strip(r.y-.32*r.x,.59,.045)
+        + .42*strip(r.x+.45*r.z,.78,.09) + .28*strip(r.y,-.82,.19);
+      float shadow = smoothstep(-2.45,1.4,position.z);
+      float flow = uv.y*96.;
+      float aa = fwidth(flow);
+      float ridge = .5+.5*cos(flow*TAU)*(1.-smoothstep(.2,1.,aa));
+      float thread = pow(ridge,3.);
+      vec3 ink = vec3(.027,.026,.032);
+      vec3 pearl = vec3(.96,.965,1.);
+      vec3 copper = vec3(1.,.26,.075);
+      vec3 c = ink + pearl*(.20+.80*shadow)*(light*(.6+.62*ridge)+(.18+.24*soft)*thread);
+      c += copper*(.23*strip(r.x-.2*r.z,-.78,.21)+.15*strip(r.y,-.54,.09))*(.32+.68*ridge);
+      c += rim*pearl*.48;
+      if(moon) {
+        float lum = dot(normal,normalize(vec3(-.51,.6,.52)));
+        float lightness = .24+.71*smoothstep(-.91,.71,lum)+.12*pow(max(0.,lum),12.);
+        c = vec3(lightness) + vec3(.27,.07,-.01)*(1.-smoothstep(-.54,.64,lum)) + .26*rim;
+      } else if(uv.x>reveal*1.20) discard;
+      color = vec4(clamp(c,0.,1.),1.);
+    }`);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const indices = [];
+  for (let i=0; i<384; ++i) {
+    for (let j=0; j<48; ++j) {
+      const k=i*49+j;
+      indices.push(k,k+1,k+49,k+1,k+50,k+49);
+    }
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+  gl.enable(gl.DEPTH_TEST);
+  const loc = name => gl.getUniformLocation(program, name);
+  const moon = loc('moon');
+  const size = loc('size'), time = loc('time'), pointer = loc('pointer'), reveal = loc('reveal');
+  return (seconds, progress, x, y) => {
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform2f(size,canvas.width,canvas.height);
+    gl.uniform1f(time,seconds);
+    gl.uniform1f(reveal,progress);
+    gl.uniform2f(pointer,x,y);
+    gl.uniform1i(moon,0);
+    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+    gl.uniform1i(moon,1);
+    gl.drawElements(gl.TRIANGLES,indices.length/6,gl.UNSIGNED_SHORT,0);
+  };
+}
+
+// Low-power alternative for browsers without WebGL 2.
+function inkRenderer(canvas) {
+  const ctx = canvas.getContext('2d');
+  return (time, progress, x, y) => {
+    const {width, height} = canvas;
+    const unit = Math.min(width,height)/9.1;
+    ctx.resetTransform();
+    ctx.clearRect(0,0,width,height);
+    ctx.translate(width/2,height/2);
+    ctx.scale(unit,unit);
+    ctx.rotate(-.62 + .28*Math.sin(time*.29) + .4*x);
+    ctx.fillStyle = '#fff8e6';
+    ctx.beginPath();
+    ctx.arc(0,0,.43,0,Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    for (let i=0; i<56; ++i) {
+      const t = i/55*2-1;
+      for (let j=0; j<=192; ++j) {
+        const a = Math.PI*2*j/192*progress;
+        const radius = 2.5 + 1.26*t*Math.cos(1.5*a+.32*time);
+        const px = radius*Math.cos(a);
+        const py = radius*Math.sin(a)*(.78+.14*y)+.78*Math.cos(2*a+.34*time)+.55*t*Math.sin(1.5*a+.32*time);
+        if (j) ctx.lineTo(px,py);
+        else ctx.moveTo(px,py);
+      }
+    }
+    ctx.lineWidth = .023;
+    ctx.strokeStyle = '#151313';
+    ctx.stroke();
+  };
+}
+
+function mountKineticPoster(button) {
+  if (!button) return;
+  let canvas = button.querySelector('canvas');
+  let paint;
+  try {
+    paint = silkRenderer(canvas);
+  } catch (error) {
+    console.warn('Using ink rendering', error);
+  }
+  function useInk() {
+    const fresh = canvas.cloneNode(false);
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    paint = inkRenderer(canvas);
+  }
+  if (!paint) useInk();
+  else canvas.addEventListener('webglcontextlost', () => {
+    useInk();
+    resize();
+  }, {once:true});
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const autoplay = button.hasAttribute('data-autoplay');
+  let paused = reduced.matches && !autoplay, visible = false;
+  let elapsed = paused ? 2 : 0, previous = null, frame = 0;
+  let targetX = 0, targetY = 0, x = 0, y = 0;
+
+  function draw() {
+    const t = Math.min(1,elapsed/1.9);
+    const progress = .14 + .86*t*t*(3-2*t);
+    paint(elapsed,progress,x,y);
+  }
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    // Cap idle rendering on high-refresh displays.
+    const moving = Math.abs(targetX-x) + Math.abs(targetY-y) > .01;
+    if (previous !== null && now - previous < (elapsed < 2 || moving ? 15 : 30)) return;
+    const dt = previous === null ? 0 : Math.min(0.08, (now - previous) / 1000);
+    previous = now;
+    elapsed += dt * (reduced.matches && elapsed >= 2 ? 0.65 : 1);
+    const follow = 1 - Math.exp(-4.4 * dt);
+    x += (targetX - x) * follow;
+    y += (targetY - y) * follow;
+    draw();
+  }
+
+  function syncPlayback() {
+    cancelAnimationFrame(frame);
+    previous = null;
+    button.setAttribute('aria-label', paused ? '播放浮光动画' : '暂停浮光动画');
+    button.classList.toggle('is-paused', paused);
+    if (visible && !document.hidden && !paused) frame = requestAnimationFrame(tick);
+  }
+
+  function resize() {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(canvas.clientWidth * ratio);
+    canvas.height = Math.round(canvas.clientHeight * ratio);
+    draw();
+  }
+  resize();
+  new ResizeObserver(resize).observe(button);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncPlayback();
+  }).observe(button);
+  document.addEventListener('visibilitychange', syncPlayback);
+  reduced.addEventListener('change', () => {
+    if (autoplay) return;
+    paused = reduced.matches;
+    if (paused) {
+      elapsed = 2;
+      x = y = 0;
+      draw();
+    }
+    syncPlayback();
+  });
+  button.addEventListener('click', () => {
+    paused = !paused;
+    syncPlayback();
+  });
+  button.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || paused) return;
+    const box = button.getBoundingClientRect();
+    targetX = 2 * (event.clientX - box.left) / box.width - 1;
+    targetY = 2 * (event.clientY - box.top) / box.height - 1;
+  });
+  function center() { targetX = targetY = 0; }
+  button.addEventListener('pointerleave', center);
+
+}
+
+mountKineticPoster(document.querySelector('.sculpture'));
+</script>
+</body>
+</html>
