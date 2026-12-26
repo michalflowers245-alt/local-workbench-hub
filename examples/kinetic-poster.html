@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态线圈 · Kinetic poster</title>
+<style>
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #ff592b; }
+.sculpture { position: relative; width: min(100vw, 112vh, 800px); aspect-ratio: 560/460;
+  background: none; border: 0; cursor: pointer; }
+
+/* Kinetic poster. The canvas stays inside the original artwork slot. */
+.sculpture { padding: 0; color: #141515; touch-action: manipulation; }
+.sculpture canvas { position: absolute; inset: 2%; width: 96%; height: 96%; pointer-events: none; }
+.sculpture:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.sculpture::after {
+  content: ""; position: absolute; right: 5%; bottom: 6%; width: 12px; height: 14px;
+  background: currentColor; opacity: 0;
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+.sculpture.is-paused::after { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.sculpture:is(:hover, :focus-visible, .is-paused)::after { opacity: 1; }
+</style>
+</head>
+<body>
+<button type="button" class="sculpture" aria-label="暂停线圈动画"><canvas aria-hidden="true"></canvas></button>
+<script>
+// Each stroke of the opening monogram unfolds into a group of rings.
+function mountKineticPoster(button) {
+  if (!button) return;
+  const canvas = button.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const tau = 2 * Math.PI;
+  const strokes = [
+    [26, -84, 183, 84, 17],
+    [-189, 84, -19, 84, 16],
+    [-168, 72, -40, -72, 17, true],
+    [-189, -84, -19, -84, 16],
+    [26, 84, 183, -84, 16]
+  ];
+  const rings = strokes.flatMap(([x0, y0, x1, y1, count, shear]) => {
+    const tilt = Math.atan2(y1 - y0, x1 - x0);
+    return Array.from({length: count}, (_, i) => {
+      const offset = 32 * (i / (count - 1) - 0.5);
+      return {
+        x: (x0 + x1) / 2 + offset * (shear ? 1.24 : -Math.sin(tilt)),
+        y: (y0 + y1) / 2 + offset * (shear ? 0 : Math.cos(tilt)),
+        radius: Math.hypot(x1 - x0, y1 - y0) / 2, tilt
+      };
+    });
+  });
+  const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const autoplay = button.hasAttribute('data-autoplay');
+  let paused = reduced.matches && !autoplay, visible = false;
+  let elapsed = paused ? 1.6 : 0, previous = null, frame = 0;
+  let targetX = 0, targetY = 0, x = 0, y = 0;
+
+  function draw() {
+    const {width, height} = canvas;
+    const scale = Math.min(width / 560, height / 460);
+    const wave = Math.max(0, elapsed - 1.6) * 0.52;
+    const open = smooth((elapsed - 0.48) / 1.12);
+    ctx.resetTransform();
+    ctx.clearRect(0, 0, width, height);
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(scale, scale);
+    ctx.rotate(open * (0.13 * Math.sin(wave * 0.7) + x * 0.32));
+    ctx.lineWidth = 1.92 + 0.8 * (1 - open);
+    ctx.strokeStyle = '#141515';
+    ctx.beginPath();
+    rings.forEach((ring, i) => {
+      const a = i * tau / rings.length;
+      const t = smooth((elapsed - 0.48 - 0.2 * i / rings.length) / 0.92);
+      const phase = 2 * a + wave + y * 0.86;
+      const cx = ring.x * (1 - t) + t * 118 * Math.cos(a);
+      const cy = ring.y * (1 - t) + t * (91 + 14 * y) * Math.sin(a);
+      const rx = ring.radius + t * (88 - ring.radius);
+      const ry = 1 + t * (33 + 24 * Math.sin(phase));
+      const angle = ring.tilt + t * (a + 0.3 * Math.PI * Math.sin(phase) - ring.tilt);
+      ctx.moveTo(cx + rx * Math.cos(angle), cy + rx * Math.sin(angle));
+      ctx.ellipse(cx, cy, rx, ry, angle, 0, tau);
+    });
+    ctx.stroke();
+  }
+
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    // Cap idle rendering on high-refresh displays.
+    if (previous !== null && now - previous < (elapsed < 1.6 ? 15 : 30)) return;
+    const dt = previous === null ? 0 : Math.min(0.08, (now - previous) / 1000);
+    previous = now;
+    elapsed += dt * (reduced.matches && elapsed >= 1.6 ? 0.62 : 1);
+    const follow = 1 - Math.exp(-7 * dt);
+    x += (targetX - x) * follow;
+    y += (targetY - y) * follow;
+    draw();
+  }
+
+  function syncPlayback() {
+    cancelAnimationFrame(frame);
+    previous = null;
+    button.setAttribute('aria-label', paused ? '播放线圈动画' : '暂停线圈动画');
+    button.classList.toggle('is-paused', paused);
+    if (visible && !document.hidden && !paused) frame = requestAnimationFrame(tick);
+  }
+
+  function resize() {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(canvas.clientWidth * ratio);
+    canvas.height = Math.round(canvas.clientHeight * ratio);
+    draw();
+  }
+  resize();
+  new ResizeObserver(resize).observe(button);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncPlayback();
+  }).observe(button);
+  document.addEventListener('visibilitychange', syncPlayback);
+  reduced.addEventListener('change', () => {
+    if (autoplay) return;
+    paused = reduced.matches;
+    if (paused) {
+      elapsed = 1.6;
+      x = y = 0;
+      draw();
+    }
+    syncPlayback();
+  });
+  button.addEventListener('click', () => {
+    paused = !paused;
+    syncPlayback();
+  });
+  button.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || paused) return;
+    const box = button.getBoundingClientRect();
+    targetX = 2 * (event.clientX - box.left) / box.width - 1;
+    targetY = 2 * (event.clientY - box.top) / box.height - 1;
+  });
+  button.addEventListener('pointerleave', () => { targetX = targetY = 0; });
+}
+
+mountKineticPoster(document.querySelector('.sculpture'));
+</script>
+</body>
+</html>
